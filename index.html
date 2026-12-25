@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قرآن مجید</title>
+<style>
+body{font-family:sans-serif;background:#f3f7f4;margin:0;color:#123}
+header{background:#0b6b3a;color:#fff;text-align:center;padding:18px}
+h1{margin:0;font-size:30px}
+.sub{font-size:15px;margin-top:6px}
+#search{width:92%;display:block;margin:14px auto;padding:13px;font-size:18px;border:2px solid #0b6b3a;border-radius:12px}
+.item{background:#fff;margin:10px;padding:16px;border-radius:14px;font-size:21px;box-shadow:0 1px 5px #ccc;cursor:pointer}
+.ayah{background:#fff;margin:12px;padding:18px;border-radius:14px;box-shadow:0 1px 5px #ccc}
+.ar{font-size:30px;line-height:2;text-align:right}
+.ur{font-size:19px;line-height:1.9;color:#333;margin-top:10px}
+button{background:#0b6b3a;color:#fff;border:0;padding:14px 22px;font-size:19px;border-radius:12px;margin:12px;cursor:pointer}
+audio{width:94%;margin:10px}
+#title{text-align:center;font-size:28px;color:#0b6b3a}
+</style>
+</head>
+<body>
+<header>
+<h1>قرآن مجید</h1>
+<div class="sub">اردو ترجمہ اور تلاوت</div>
+<div class="sub">قاری: ابو بکر الشاطری</div>
+</header>
+<div id="home">
+<input id="search" placeholder="سورت کا نام یا نمبر لکھیں">
+<div id="list">لوڈ ہو رہا ہے...</div>
+</div>
+<div id="detail" style="display:none">
+<button onclick="back()">واپس</button>
+<h2 id="title"></h2>
+<button id="playBtn" onclick="toggleAudio()">آواز چلاؤ</button>
+<audio id="audio" controls></audio>
+<div id="ayahs"></div>
+</div>
+<script>
+let surahs=[];
+fetch('https://api.alquran.cloud/v1/surah')
+.then(r=>r.json()).then(d=>{surahs=d.data;show(surahs);});
+function show(a){
+document.getElementById('list').innerHTML=a.map(s=>
+`<div class="item" onclick="openSurah(${s.number})">${s.number}. ${s.name} (${s.englishName})</div>`).join('');
+}
+document.getElementById('search').oninput=e=>{
+let q=e.target.value.trim();
+show(surahs.filter(s=>s.name.includes(q)||s.englishName.toLowerCase().includes(q.toLowerCase())||s.number==q));
+};
+function openSurah(n){
+document.getElementById('home').style.display='none';
+document.getElementById('detail').style.display='block';
+document.getElementById('ayahs').innerHTML='لوڈ ہو رہا ہے...';
+let au=document.getElementById('audio');
+au.src='https://cdn.islamic.network/quran/audio-surah/128/ar.shaatree/'+n+'.mp3';
+Promise.all([
+fetch('https://api.alquran.cloud/v1/surah/'+n).then(r=>r.json()),
+fetch('https://api.alquran.cloud/v1/surah/'+n+'/ur.jalandhry').then(r=>r.json())
+]).then(([ar,ur])=>{
+document.getElementById('title').textContent=ar.data.name;
+document.getElementById('ayahs').innerHTML=ar.data.ayahs.map((a,i)=>
+`<div class="ayah"><div class="ar">${a.text} (${a.numberInSurah})</div><div class="ur">${ur.data.ayahs[i].text}</div></div>`).join('');
+window.scrollTo(0,0);
+});
+}
+function toggleAudio(){
+let au=document.getElementById('audio');
+let b=document.getElementById('playBtn');
+if(au.paused){au.play();b.textContent='آواز بند کرو';}
+else{au.pause();b.textContent='آواز چلاؤ';}
+}
+function back(){
+document.getElementById('audio').pause();
+document.getElementById('detail').style.display='none';
+document.getElementById('home').style.display='block';
+}
+</script>
+</body>
+</html>
